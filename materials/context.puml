@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam defaultFontSize 15
+skinparam nodesep 26
+skinparam ranksep 44
+
+actor "Преподаватель" as Teacher
+actor "Тьютор и учебный офис" as Tutor
+actor "Студент" as Student
+actor "Руководитель программы" as Lead
+rectangle "Учебные источники\nLMS, оценки, посещаемость, расписание" as Source
+rectangle "Кабинет тьютора" as UI
+rectangle "EDU-11\nАкадемический риск и кейсы" as Risk #DCEAF7
+rectangle "Сервис уведомлений" as Notify
+database "Аналитическое\nхранилище" as DWH
+Source --> Risk : E1 batch\nфакты
+Teacher <--> Tutor : H2 manual
+Tutor <--> UI : H1 manual
+UI <--> Risk : E2 sync\nочередь и решения
+Risk <--> Notify : E3 async\nдоставка и ответ
+Notify <--> Student : H3 async
+Risk --> DWH : E4 batch\nисходы
+DWH --> Lead : H4 sync\nагрегаты
+
+@enduml

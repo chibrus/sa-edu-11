@@ -1,0 +1,102 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title EDU-11. ERD пакетного контура
+skinparam linetype ortho
+entity "ENROLLMENT\nЗапись на курс" as ENROLLMENT {
+  enrollment_id : uuid <<PK>>
+  student_id : text
+  course_id : text
+  cohort_id : text
+  outcome : text <<NULL>>
+  outcome_at : timestamp <<NULL>>
+}
+entity "SOURCE_STATE\nСостояние импорта" as SOURCE_STATE {
+  source : text <<PK>>
+  cursor : text <<NULL>>
+  last_success_at : timestamp <<NULL>>
+  status : text
+  checked_at : timestamp
+}
+entity "STUDY_FACT\nВерсия учебного факта" as STUDY_FACT {
+  fact_id : uuid <<PK>>
+  enrollment_id : uuid <<FK>>
+  source : text <<FK>>
+  source_event_id : text
+  revision : int
+  kind : text
+  happened_at : timestamp
+  due_at : timestamp <<NULL>>
+  value : text <<NULL>>
+}
+entity "RULE_VERSION\nВерсия правила" as RULE_VERSION {
+  rule_version_id : uuid <<PK>>
+  rule_code : text
+  version : int
+  threshold_spec : text
+}
+entity "RISK_CASE\nКейс" as RISK_CASE {
+  case_id : uuid <<PK>>
+  enrollment_id : uuid <<FK>>
+  assignee_id : text <<NULL>>
+  status : text
+  version : int
+  opened_at : timestamp
+  review_due_at : timestamp
+  closed_at : timestamp <<NULL>>
+}
+entity "RISK_REASON\nОснование сигнала" as RISK_REASON {
+  reason_id : uuid <<PK>>
+  case_id : uuid <<FK>>
+  fact_id : uuid <<FK>>
+  rule_version_id : uuid <<FK>>
+  observed_value : text
+  threshold_snapshot : text
+  detected_at : timestamp
+}
+entity "CASE_ACTION\nИстория кейса" as CASE_ACTION {
+  action_id : uuid <<PK>>
+  case_id : uuid <<FK>>
+  actor_id : text <<NULL>>
+  request_id : uuid <<NULL, UK>>
+  action_type : text
+  result : text <<NULL>>
+  occurred_at : timestamp
+}
+entity "DELIVERY\nДоставка и outbox" as DELIVERY {
+  delivery_id : uuid <<PK>>
+  case_id : uuid <<FK>>
+  action_id : uuid <<FK, UK>>
+  template_code : text
+  status : text
+  attempts : int
+  next_retry_at : timestamp <<NULL>>
+}
+entity "DELIVERY_EVENT\nCallback канала" as DELIVERY_EVENT {
+  event_id : text <<PK>>
+  delivery_id : uuid <<FK>>
+  kind : text
+  reply_code : text <<NULL>>
+  received_at : timestamp
+}
+ENROLLMENT ||--o{ STUDY_FACT : учебные факты
+SOURCE_STATE ||--o{ STUDY_FACT : источник
+ENROLLMENT ||--o{ RISK_CASE : история кейсов
+RISK_CASE ||--o{ RISK_REASON : основания
+STUDY_FACT ||--o{ RISK_REASON : доказательство
+RULE_VERSION ||--o{ RISK_REASON : правило
+RISK_CASE ||--o{ CASE_ACTION : история
+RISK_CASE ||--o{ DELIVERY : предложения
+CASE_ACTION ||--o| DELIVERY : решение
+DELIVERY ||--o{ DELIVERY_EVENT : статусы и ответы
+note bottom of RISK_CASE
+  Один открытый кейс на enrollment_id (closed_at IS NULL).
+  Риск и решения хранятся с историей.
+end note
+note bottom of STUDY_FACT
+  UNIQUE(source, source_event_id, revision)
+  UNIQUE записи на курс: student_id, course_id, cohort_id.
+  Версии правил: UNIQUE(rule_code, version).
+end note
+@enduml

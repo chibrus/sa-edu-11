@@ -1,0 +1,28 @@
+@startuml
+left to right direction
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam defaultFontSize 15
+skinparam nodesep 26
+skinparam ranksep 44
+
+rectangle "Учебные источники" as Source
+rectangle "Кабинет тьютора" as UI
+rectangle "Сервис уведомлений" as Notify
+database "Аналитическое хранилище" as DWH
+
+rectangle "Граница EDU-11" {
+  rectangle "Приемник\nсобытий" as Inlet #DCEAF7
+  queue "Надежная очередь" as Queue
+  rectangle "Обработчик и API\nПравила, кейсы, доставка" as App #DCEAF7
+  database "БД контура\nКейсы, аудит, inbox, outbox" as DB
+}
+Source --> Inlet : B1 async
+Inlet --> Queue : B2 async
+Queue --> App : B3 async
+UI <--> App : B4 sync
+App <--> DB : B5 sync
+App <--> Notify : B6 async
+App --> DWH : B7 batch
+
+@enduml
