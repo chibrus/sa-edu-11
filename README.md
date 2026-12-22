@@ -17,3 +17,8 @@
 - [Схемы, доступ и запуск](docs/design.md)
 - [Данные для показа и приемка](docs/acceptance.md)
 - [Исходные схемы ОМ2](materials/README.md)
+
+## ОМ4
+
+- [Приемка прототипа и три решения](docs/acceptance-review.md)
+- [Бриф для нового продакта](docs/brief.md)
